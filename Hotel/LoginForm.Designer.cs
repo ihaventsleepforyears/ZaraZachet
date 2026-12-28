@@ -20,7 +20,6 @@
             this.txtLogin = new System.Windows.Forms.TextBox();
             this.lblPassword = new System.Windows.Forms.Label();
             this.txtPassword = new System.Windows.Forms.TextBox();
-            this.puzzleLabel = new System.Windows.Forms.Label();
             this.puzzlePanel = new System.Windows.Forms.Panel();
             this.topLeft = new System.Windows.Forms.PictureBox();
             this.topRight = new System.Windows.Forms.PictureBox();
@@ -58,14 +57,8 @@
             this.txtPassword.Size = new System.Drawing.Size(340, 20);
             this.txtPassword.TabIndex = 3;
             this.txtPassword.UseSystemPasswordChar = true;
-            this.puzzleLabel.AutoSize = true;
-            this.puzzleLabel.Location = new System.Drawing.Point(20, 126);
-            this.puzzleLabel.Name = "puzzleLabel";
-            this.puzzleLabel.Size = new System.Drawing.Size(183, 13);
-            this.puzzleLabel.TabIndex = 4;
-            this.puzzleLabel.Text = "Сдвиньте фрагмент влево на место";
             this.puzzlePanel.BackColor = System.Drawing.SystemColors.ControlDarkDark;
-            this.puzzlePanel.Location = new System.Drawing.Point(20, 146);
+            this.puzzlePanel.Location = new System.Drawing.Point(20, 126);
             this.puzzlePanel.Name = "puzzlePanel";
             this.puzzlePanel.Size = new System.Drawing.Size(340, 300);
             this.puzzlePanel.TabIndex = 5;
@@ -96,7 +89,7 @@
             this.puzzleSlider.AccessibleName = "Положение фрагмента";
             this.puzzleSlider.AutoSize = false;
             this.puzzleSlider.LargeChange = 10;
-            this.puzzleSlider.Location = new System.Drawing.Point(20, 454);
+            this.puzzleSlider.Location = new System.Drawing.Point(20, 434);
             this.puzzleSlider.Maximum = 250;
             this.puzzleSlider.Name = "puzzleSlider";
             this.puzzleSlider.Size = new System.Drawing.Size(340, 34);
@@ -105,7 +98,7 @@
             this.puzzleSlider.TickStyle = System.Windows.Forms.TickStyle.None;
             this.puzzleSlider.Value = 250;
             this.puzzleSlider.ValueChanged += new System.EventHandler(this.puzzleSliderChanged);
-            this.btnLogin.Location = new System.Drawing.Point(20, 496);
+            this.btnLogin.Location = new System.Drawing.Point(20, 476);
             this.btnLogin.Name = "btnLogin";
             this.btnLogin.Size = new System.Drawing.Size(340, 32);
             this.btnLogin.TabIndex = 7;
@@ -115,11 +108,10 @@
             this.AcceptButton = this.btnLogin;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(380, 548);
+            this.ClientSize = new System.Drawing.Size(380, 528);
             this.Controls.Add(this.btnLogin);
             this.Controls.Add(this.puzzleSlider);
             this.Controls.Add(this.puzzlePanel);
-            this.Controls.Add(this.puzzleLabel);
             this.Controls.Add(this.txtPassword);
             this.Controls.Add(this.lblPassword);
             this.Controls.Add(this.txtLogin);
@@ -144,7 +136,6 @@
         private System.Windows.Forms.TextBox txtLogin;
         private System.Windows.Forms.Label lblPassword;
         private System.Windows.Forms.TextBox txtPassword;
-        private System.Windows.Forms.Label puzzleLabel;
         private System.Windows.Forms.Panel puzzlePanel;
         private System.Windows.Forms.PictureBox topLeft;
         private System.Windows.Forms.PictureBox topRight;
