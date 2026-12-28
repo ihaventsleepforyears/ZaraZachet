@@ -1,7 +1,8 @@
 ﻿using System;
-using System.Data.SqlClient;
 using System.Data;
-
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -9,25 +10,83 @@ namespace Hotel
 {
     public partial class LoginForm : Form
     {
+        private Bitmap puzzleImage;
+        private SliderPuzzle puzzle;
+
         public LoginForm()
         {
             InitializeComponent();
-            txtLogin.MaxLength = 50;
-            txtPassword.MaxLength = 128;
-            btnLogin.Click += SignIn;
+            Disposed += disposePuzzle;
         }
-        private async void SignIn(object sender, EventArgs e)
+
+        private void initializePuzzle(object sender, EventArgs e)
         {
-            string login = txtLogin.Text.Trim(), password = txtPassword.Text;
+            using (var stream = typeof(LoginForm).Assembly.GetManifestResourceStream("Hotel.Resources.grenus.jpg"))
+            using (var image = Image.FromStream(stream))
+                puzzleImage = new Bitmap(image);
+
+            puzzle = new SliderPuzzle(puzzleImage.Size);
+            resetPuzzle();
+        }
+
+        private void disposePuzzle(object sender, EventArgs e)
+        {
+            if (puzzleImage != null)
+                puzzleImage.Dispose();
+        }
+
+        private void resetPuzzle()
+        {
+            if (puzzle == null)
+                return;
+
+            puzzleSlider.Value = puzzle.reset(puzzlePreview.ClientSize, puzzleSlider.Value);
+            puzzlePreview.Invalidate();
+        }
+
+        private void puzzleSliderChanged(object sender, EventArgs e)
+        {
+            puzzlePreview.Invalidate();
+        }
+
+        private void paintPuzzle(object sender, PaintEventArgs e)
+        {
+            if (puzzle == null)
+                return;
+
+            Size area = puzzlePreview.ClientSize;
+            Rectangle bounds = puzzle.getImageBounds(area);
+            if (bounds.IsEmpty)
+                return;
+
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
+
+            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 0, 0), puzzle.getSourceTile(0, 0), GraphicsUnit.Pixel);
+            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 1, 0), puzzle.getSourceTile(1, 0), GraphicsUnit.Pixel);
+            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 0, 1), puzzle.getSourceTile(0, 1), GraphicsUnit.Pixel);
+
+            Rectangle slot = puzzle.getTile(bounds, 1, 1);
+            Rectangle movingTile = puzzle.getMovingTile(area, slot, puzzleSlider.Value);
+            e.Graphics.DrawImage(puzzleImage, movingTile, puzzle.getSourceTile(1, 1), GraphicsUnit.Pixel);
+        }
+
+        private async void signIn(object sender, EventArgs e)
+        {
+            string login = txtLogin.Text.Trim();
+            string password = txtPassword.Text;
             if (login.Length == 0 || password.Length == 0)
             {
+                resetPuzzle();
                 MessageBox.Show(this, "Введите логин и пароль.");
                 return;
             }
+
+            bool puzzleSolved = puzzle != null && puzzle.isSolved(puzzlePreview.ClientSize, puzzleSlider.Value);
             Enabled = false;
             try
             {
-                string error = await Task.Run(() => CheckPassword(login, password));
+                string error = await Task.Run(() => checkSignIn(login, password, puzzleSolved));
                 if (IsDisposed)
                     return;
 
@@ -37,14 +96,17 @@ namespace Hotel
                     return;
                 }
 
+                resetPuzzle();
                 MessageBox.Show(this, error);
                 txtPassword.Clear();
-
             }
             catch (SqlException)
             {
                 if (!IsDisposed)
+                {
+                    resetPuzzle();
                     MessageBox.Show(this, "Не удалось проверить учётную запись в HotelDB.");
+                }
             }
             finally
             {
@@ -56,9 +118,9 @@ namespace Hotel
             }
         }
 
-        private static string CheckPassword(string login, string password)
+        private static string checkSignIn(string login, string password, bool puzzleSolved)
         {
-            const string invalid = "Неверный логин или пароль.";
+            const string invalid = "Не удалось войти. Проверьте данные и соберите изображение.";
             const string sql = @"
                 SELECT AccountID, [Password], FailedAttempts,
                        DATEDIFF_BIG(millisecond, SYSUTCDATETIME(), LockedUntilUtc) AS TimeLeft
@@ -69,7 +131,6 @@ namespace Hotel
             {
                 connection.Open();
 
-                // Одновременные попытки входа в один аккаунт обрабатываем по очереди.
                 using (var transaction = connection.BeginTransaction())
                 using (var command = new SqlCommand(sql, connection, transaction))
                 {
@@ -92,7 +153,7 @@ namespace Hotel
 
                         accountId = (int)reader["AccountID"];
                         attempts = (int)reader["FailedAttempts"];
-                        valid = password == (string)reader["Password"];
+                        valid = password == (string)reader["Password"] && puzzleSolved;
                     }
 
                     attempts = valid ? 0 : attempts + 1;
