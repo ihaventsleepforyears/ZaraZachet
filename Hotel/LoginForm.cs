@@ -2,7 +2,7 @@
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
-using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -10,9 +10,6 @@ namespace Hotel
 {
     public partial class LoginForm : Form
     {
-        private Bitmap puzzleImage;
-        private SliderPuzzle puzzle;
-
         public LoginForm()
         {
             InitializeComponent();
@@ -22,44 +19,34 @@ namespace Hotel
         private void initializePuzzle(object sender, EventArgs e)
         {
             using (var stream = typeof(LoginForm).Assembly.GetManifestResourceStream("Hotel.Resources.grenus.jpg"))
-            using (var image = Image.FromStream(stream))
-                puzzleImage = new Bitmap(image);
+            using (var image = new Bitmap(stream))
+            {
+                int w = image.Width / 2;
+                int h = image.Height / 2;
+                topLeft.Image = image.Clone(new Rectangle(0, 0, w, h), PixelFormat.Format24bppRgb);
+                topRight.Image = image.Clone(new Rectangle(w, 0, w, h), PixelFormat.Format24bppRgb);
+                bottomLeft.Image = image.Clone(new Rectangle(0, h, w, h), PixelFormat.Format24bppRgb);
+                movingPiece.Image = image.Clone(new Rectangle(w, h, w, h), PixelFormat.Format24bppRgb);
+            }
 
-            puzzle = new SliderPuzzle(puzzleImage.Size);
-            puzzlePreview.Invalidate();
-        }
-
-        private void disposePuzzle(object sender, EventArgs e)
-        {
-            if (puzzleImage != null)
-                puzzleImage.Dispose();
+            int shift = new Random().Next(-30, 31);
+            topLeft.Left += shift;
+            topRight.Left += shift;
+            bottomLeft.Left += shift;
+            puzzleSliderChanged(sender, e);
         }
 
         private void puzzleSliderChanged(object sender, EventArgs e)
         {
-            puzzlePreview.Invalidate();
+            movingPiece.Left = (puzzlePanel.ClientSize.Width - movingPiece.Width) * puzzleSlider.Value / puzzleSlider.Maximum;
         }
 
-        private void paintPuzzle(object sender, PaintEventArgs e)
+        private void disposePuzzle(object sender, EventArgs e)
         {
-            if (puzzle == null)
-                return;
-
-            Size area = puzzlePreview.ClientSize;
-            Rectangle bounds = puzzle.getImageBounds(area);
-            if (bounds.IsEmpty)
-                return;
-
-            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-
-            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 0, 0), puzzle.getSourceTile(0, 0), GraphicsUnit.Pixel);
-            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 1, 0), puzzle.getSourceTile(1, 0), GraphicsUnit.Pixel);
-            e.Graphics.DrawImage(puzzleImage, puzzle.getTile(bounds, 0, 1), puzzle.getSourceTile(0, 1), GraphicsUnit.Pixel);
-
-            Rectangle slot = puzzle.getTile(bounds, 1, 1);
-            Rectangle movingTile = puzzle.getMovingTile(area, slot, puzzleSlider.Value);
-            e.Graphics.DrawImage(puzzleImage, movingTile, puzzle.getSourceTile(1, 1), GraphicsUnit.Pixel);
+            topLeft.Image?.Dispose();
+            topRight.Image?.Dispose();
+            bottomLeft.Image?.Dispose();
+            movingPiece.Image?.Dispose();
         }
 
         private async void signIn(object sender, EventArgs e)
@@ -72,7 +59,7 @@ namespace Hotel
                 return;
             }
 
-            bool puzzleSolved = puzzle != null && puzzle.isSolved(puzzlePreview.ClientSize, puzzleSlider.Value);
+            bool puzzleSolved = Math.Abs(movingPiece.Left - topRight.Left) <= 4;
             Enabled = false;
             try
             {
