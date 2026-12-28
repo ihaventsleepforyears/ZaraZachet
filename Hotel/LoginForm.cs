@@ -93,7 +93,7 @@ namespace Hotel
 
         private static string checkSignIn(string login, string password, bool puzzleSolved)
         {
-            const string invalid = "Не удалось войти. Проверьте данные и соберите изображение.";
+            const string invalid = "Не удалось войти: неверный логин, пароль или капча.";
             const string sql = @"
                 SELECT AccountID, [Password], FailedAttempts,
                        DATEDIFF_BIG(millisecond, SYSUTCDATETIME(), LockedUntilUtc) AS TimeLeft
@@ -148,9 +148,7 @@ namespace Hotel
                     if (attempts >= 3)
                         return "Три неверные попытки. Вход заблокирован на 3 минуты.";
 
-                    return invalid + (attempts == 1
-                        ? " До блокировки осталось 2 попытки."
-                        : " До блокировки осталась 1 попытка.");
+                    return invalid + " Осталось попыток: " + (3 - attempts) + ".";
                 }
             }
         }
