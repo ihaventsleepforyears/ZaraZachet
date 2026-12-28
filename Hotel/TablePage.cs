@@ -1,44 +1,50 @@
 ﻿using System;
 using System.Data;
-using System.Drawing;
+using System.ComponentModel;
 using System.Transactions;
 using System.Windows.Forms;
 
 namespace Hotel
 {
-    internal class TablePage : TabPage
+    // Binds one designer-owned tab to its table; does not create controls.
+    internal sealed class TablePage
     {
+        private readonly TabPage _page;
         private readonly DataTable _table;
         private readonly Func<DataTable> _load;
         private readonly Func<DataRow[], int> _update;
-        private readonly BindingSource _source = new BindingSource();
-        private readonly DataGridView _grid = new DataGridView();
-        private readonly FlowLayoutPanel _toolbar = new FlowLayoutPanel();
-        private readonly Label _status = new Label();
+        private readonly BindingSource _source;
+        private readonly DataGridView _grid;
+        private readonly Label _status;
 
-        public TablePage(string title, DataTable table, Func<DataTable> load, Func<DataRow[], int> update)
-            : base(title)
+        public TablePage(IContainer components, TabPage page, DataGridView grid, Label status,
+            Button save, Button add, Button delete, Button refresh, Button password,
+            DataTable table, Func<DataTable> load, Func<DataRow[], int> update)
         {
+            _page = page;
+            _grid = grid;
+            _status = status;
             _table = table;
             _load = load;
             _update = update;
-            Name = table.TableName;
-            Padding = new Padding(8);
-
-            SetupGrid();
-            SetupToolbar();
-
-            _status.Dock = DockStyle.Bottom;
-            _status.Visible = false;
-            _status.TextChanged += (sender, e) => _status.Visible = _status.Text.Length > 0;
-            _status.Height = 36;
-            _status.Padding = new Padding(4, 8, 0, 0);
-            _status.ForeColor = Color.FromArgb(32, 75, 110);
-
-            Controls.Add(_grid);
-            Controls.Add(_toolbar);
-            Controls.Add(_status);
+            _source = new BindingSource(components);
+            _grid.AutoGenerateColumns = false;
+            _grid.DataError += Grid_DataError;
+            _source.DataSource = table;
+            _grid.DataSource = _source;
+            save.Click += Save_Click;
+            add.Click += Add_Click;
+            delete.Click += Delete_Click;
+            refresh.Click += Refresh_Click;
+            if (password != null)
+                password.Click += Password_Click;
+            _status.TextChanged += Status_TextChanged;
             Reload();
+        }
+
+        private void Status_TextChanged(object sender, EventArgs e)
+        {
+            _status.Visible = _status.Text.Length > 0;
         }
 
         public bool HasChanges
@@ -55,96 +61,6 @@ namespace Hotel
                 }
                 return false;
             }
-        }
-
-        private void SetupToolbar()
-        {
-            _toolbar.Dock = DockStyle.Top;
-            _toolbar.Height = 50;
-            AddButton("Сохранить", Save_Click);
-            AddButton("Добавить", Add_Click);
-            AddButton("Удалить", Delete_Click);
-            AddButton("Обновить", Refresh_Click);
-
-            if (_table.TableName == "Accounts")
-                AddButton("Задать пароль", Password_Click);
-        }
-
-        private void AddButton(string text, EventHandler onClick)
-        {
-            var button = new Button
-            {
-                Text = text,
-                AutoSize = true,
-                Height = 32,
-                Padding = new Padding(6, 1, 6, 1)
-            };
-            button.Click += onClick;
-            _toolbar.Controls.Add(button);
-        }
-
-        private void SetupGrid()
-        {
-            _grid.Dock = DockStyle.Fill;
-            _grid.BackgroundColor = Color.White;
-            _grid.BorderStyle = BorderStyle.None;
-            _grid.AutoGenerateColumns = false;
-            _grid.MultiSelect = false;
-            _grid.AllowUserToDeleteRows = false;
-            _grid.AllowUserToAddRows = false;
-            _grid.RowHeadersWidth = 36;
-            _grid.RowTemplate.Height = 29;
-            _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(242, 247, 252);
-            _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            _grid.DataError += Grid_DataError;
-
-            foreach (DataColumn field in _table.Columns)
-            {
-                if (field.ColumnName == "Password" ||
-                    field.ColumnName == "FailedAttempts" || field.ColumnName == "LockedUntilUtc")
-                    continue;
-
-                var column = CreateColumn(field);
-                column.Name = field.ColumnName;
-                column.HeaderText = field.ColumnName;
-                column.DataPropertyName = field.ColumnName;
-                column.ReadOnly = field.AutoIncrement;
-                column.MinimumWidth = field.ColumnName == "Status" ? 160 : 111;
-
-                if (field.AutoIncrement)
-                    column.DefaultCellStyle.ForeColor = Color.SlateGray;
-
-                if (field.DataType == typeof(DateTime))
-                    column.DefaultCellStyle.Format = "dd.MM.yyyy";
-
-                _grid.Columns.Add(column);
-            }
-
-            _source.DataSource = _table;
-            _grid.DataSource = _source;
-        }
-
-        private static DataGridViewColumn CreateColumn(DataColumn field)
-        {
-            switch (field.ColumnName)
-            {
-                case "Status":
-                    return new DataGridViewComboBoxColumn
-                    {
-                        Items = { "Забронировано", "Заселён", "Завершено", "Отменено" }
-                    };
-                case "Method":
-                    return new DataGridViewComboBoxColumn
-                    {
-                        Items = { "Карта", "Наличные", "Перевод" }
-                    };
-            }
-
-            if (field.DataType == typeof(bool))
-                return new DataGridViewCheckBoxColumn();
-
-            return new DataGridViewTextBoxColumn();
         }
 
         private void Grid_DataError(object sender, DataGridViewDataErrorEventArgs e)
@@ -170,7 +86,7 @@ namespace Hotel
             }
             catch (Exception ex)
             {
-                _status.Text = "Не удалось загрузить " + Name + ". " + ex.Message;
+                _status.Text = "Не удалось загрузить " + _table.TableName + ". " + ex.Message;
                 return false;
             }
         }
@@ -203,12 +119,12 @@ namespace Hotel
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Сохранить не удалось");
+                MessageBox.Show(_page, ex.Message, "Сохранить не удалось");
                 return;
             }
 
             _status.Text = Reload()
-                ? Name + "   •   Изменения сохранены."
+                ? _table.TableName + "   •   Изменения сохранены."
                 : "Изменения сохранены. Обновите таблицу, чтобы получить новые номера записей.";
         }
 
@@ -237,7 +153,7 @@ namespace Hotel
 
         private bool Confirm(string question)
         {
-            return MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo,
+            return MessageBox.Show(_page, question, _page.Text, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
@@ -249,22 +165,12 @@ namespace Hotel
 
             using (var dialog = new PasswordForm())
             {
-                if (dialog.ShowDialog(this) != DialogResult.OK)
+                if (dialog.ShowDialog(_page) != DialogResult.OK)
                     return;
 
                 dialog.SetPassword(account);
                 _status.Text = "Для записи пароля в базу нажмите «Сохранить».";
             }
         }
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-            if (disposing)
-                _source.Dispose();
-        }
     }
 }
-
-
-

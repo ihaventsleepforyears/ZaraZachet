@@ -1,37 +1,32 @@
 ﻿using System;
 using System.ComponentModel;
-using System.Drawing;
+using System.Collections.Generic;
 using System.Windows.Forms;
 using Hotel.HotelDBDataSetTableAdapters;
 
 namespace Hotel
 {
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
-        private readonly Container _components = new Container();
-        private readonly HotelDBDataSet _data = new HotelDBDataSet();
-        private readonly TabControl _tabs = new TabControl();
+        private readonly List<TablePage> _pages = new List<TablePage>();
 
         public MainForm()
         {
-            Text = "Гостиница / HotelDB";
-            Font = new Font("Segoe UI", 10);
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(1160, 615);
-            MinimumSize = new Size(820, 450);
-
-            _tabs.Dock = DockStyle.Fill;
-            _tabs.Multiline = true;
-            Controls.Add(_tabs);
-
-            _components.Add(_data);
-            _data.EnforceConstraints = false;
-            CreateTabs();
-            FormClosing += MainForm_FormClosing;
+            InitializeComponent();
         }
 
-        private void CreateTabs()
+        private void MainForm_Load(object sender, EventArgs e)
         {
+            // The designer can show and edit every control without opening HotelDB.
+            if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime || _pages.Count != 0)
+                return;
+
+            if (components == null)
+                components = new Container();
+
+            var data = new HotelDBDataSet();
+            components.Add(data);
+            data.EnforceConstraints = false;
             var bookings = new BookingsTableAdapter();
             var rooms = new RoomsTableAdapter();
             var roomTypes = new RoomTypesTableAdapter();
@@ -42,36 +37,54 @@ namespace Hotel
             var payments = new PaymentsTableAdapter();
             var accounts = new AccountsTableAdapter();
 
-            _components.Add(bookings);
-            _components.Add(rooms);
-            _components.Add(roomTypes);
-            _components.Add(guests);
-            _components.Add(employees);
-            _components.Add(services);
-            _components.Add(bookingServices);
-            _components.Add(payments);
-            _components.Add(accounts);
+            components.Add(bookings);
+            components.Add(rooms);
+            components.Add(roomTypes);
+            components.Add(guests);
+            components.Add(employees);
+            components.Add(services);
+            components.Add(bookingServices);
+            components.Add(payments);
+            components.Add(accounts);
 
-            _data.Bookings.StatusColumn.DefaultValue = "Забронировано";
-            _data.Rooms.IsInServiceColumn.DefaultValue = true;
-            _data.Accounts.IsActiveColumn.DefaultValue = true;
-            _data.BookingServices.QuantityColumn.DefaultValue = 1;
-            _data.Payments.TableNewRow += (sender, e) => e.Row["PaymentDate"] = DateTime.Today;
+            data.Bookings.StatusColumn.DefaultValue = "Забронировано";
+            data.Rooms.IsInServiceColumn.DefaultValue = true;
+            data.Accounts.IsActiveColumn.DefaultValue = true;
+            data.BookingServices.QuantityColumn.DefaultValue = 1;
+            data.Payments.TableNewRow += (sender, e) => e.Row["PaymentDate"] = DateTime.Today;
 
-            _tabs.TabPages.Add(new TablePage("Брони", _data.Bookings, bookings.GetData, bookings.Update));
-            _tabs.TabPages.Add(new TablePage("Номера", _data.Rooms, rooms.GetData, rooms.Update));
-            _tabs.TabPages.Add(new TablePage("Типы номеров", _data.RoomTypes, roomTypes.GetData, roomTypes.Update));
-            _tabs.TabPages.Add(new TablePage("Гости", _data.Guests, guests.GetData, guests.Update));
-            _tabs.TabPages.Add(new TablePage("Сотрудники", _data.Employees, employees.GetData, employees.Update));
-            _tabs.TabPages.Add(new TablePage("Услуги", _data.Services, services.GetData, services.Update));
-            _tabs.TabPages.Add(new TablePage("Услуги по броням", _data.BookingServices, bookingServices.GetData, bookingServices.Update));
-            _tabs.TabPages.Add(new TablePage("Платежи", _data.Payments, payments.GetData, payments.Update));
-            _tabs.TabPages.Add(new TablePage("Учётные записи", _data.Accounts, accounts.GetData, accounts.Update));
+            _pages.Add(new TablePage(components, this.Bookings, bookingsGrid, bookingsStatus,
+                bookingsSaveButton, bookingsAddButton, bookingsDeleteButton, bookingsRefreshButton,
+                null, data.Bookings, bookings.GetData, bookings.Update));
+            _pages.Add(new TablePage(components, this.Rooms, roomsGrid, roomsStatus,
+                roomsSaveButton, roomsAddButton, roomsDeleteButton, roomsRefreshButton,
+                null, data.Rooms, rooms.GetData, rooms.Update));
+            _pages.Add(new TablePage(components, this.RoomTypes, roomTypesGrid, roomTypesStatus,
+                roomTypesSaveButton, roomTypesAddButton, roomTypesDeleteButton, roomTypesRefreshButton,
+                null, data.RoomTypes, roomTypes.GetData, roomTypes.Update));
+            _pages.Add(new TablePage(components, this.Guests, guestsGrid, guestsStatus,
+                guestsSaveButton, guestsAddButton, guestsDeleteButton, guestsRefreshButton,
+                null, data.Guests, guests.GetData, guests.Update));
+            _pages.Add(new TablePage(components, this.Employees, employeesGrid, employeesStatus,
+                employeesSaveButton, employeesAddButton, employeesDeleteButton, employeesRefreshButton,
+                null, data.Employees, employees.GetData, employees.Update));
+            _pages.Add(new TablePage(components, this.Services, servicesGrid, servicesStatus,
+                servicesSaveButton, servicesAddButton, servicesDeleteButton, servicesRefreshButton,
+                null, data.Services, services.GetData, services.Update));
+            _pages.Add(new TablePage(components, this.BookingServices, bookingServicesGrid, bookingServicesStatus,
+                bookingServicesSaveButton, bookingServicesAddButton, bookingServicesDeleteButton, bookingServicesRefreshButton,
+                null, data.BookingServices, bookingServices.GetData, bookingServices.Update));
+            _pages.Add(new TablePage(components, this.Payments, paymentsGrid, paymentsStatus,
+                paymentsSaveButton, paymentsAddButton, paymentsDeleteButton, paymentsRefreshButton,
+                null, data.Payments, payments.GetData, payments.Update));
+            _pages.Add(new TablePage(components, this.Accounts, accountsGrid, accountsStatus,
+                accountsSaveButton, accountsAddButton, accountsDeleteButton, accountsRefreshButton,
+                accountsPasswordButton, data.Accounts, accounts.GetData, accounts.Update));
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            foreach (TablePage page in _tabs.TabPages)
+            foreach (TablePage page in _pages)
             {
                 if (!page.HasChanges)
                     continue;
@@ -81,13 +94,6 @@ namespace Hotel
                 e.Cancel = answer != DialogResult.Yes;
                 return;
             }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-            if (disposing)
-                _components.Dispose();
         }
     }
 }
