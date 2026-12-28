@@ -6,7 +6,6 @@ using System.Windows.Forms;
 
 namespace Hotel
 {
-    // Binds one designer-owned tab to its table; does not create controls.
     internal sealed class TablePage
     {
         private readonly TabPage _page;
@@ -19,7 +18,7 @@ namespace Hotel
 
         public TablePage(IContainer components, TabPage page, DataGridView grid, Label status,
             Button save, Button add, Button delete, Button refresh, Button password,
-            DataTable table, Func<DataTable> load, Func<DataRow[], int> update)
+            DataTable table, Func<DataTable> load, Func<DataRow[], int> update, bool canAdd = true)
         {
             _page = page;
             _grid = grid;
@@ -33,7 +32,13 @@ namespace Hotel
             _source.DataSource = table;
             _grid.DataSource = _source;
             save.Click += Save_Click;
-            add.Click += Add_Click;
+            if (canAdd)
+                add.Click += Add_Click;
+            else
+            {
+                add.Enabled = false;
+                _source.AllowNew = false;
+            }
             delete.Click += Delete_Click;
             refresh.Click += Refresh_Click;
             if (password != null)

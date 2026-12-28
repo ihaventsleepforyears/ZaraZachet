@@ -8,6 +8,7 @@ namespace Hotel
 {
     public partial class MainForm : Form
     {
+        private readonly bool canAddAccounts;
         private readonly List<TablePage> _pages = new List<TablePage>();
 
         public MainForm()
@@ -15,9 +16,13 @@ namespace Hotel
             InitializeComponent();
         }
 
+        internal MainForm(bool canAddAccounts) : this()
+        {
+            this.canAddAccounts = canAddAccounts;
+        }
+
         private void MainForm_Load(object sender, EventArgs e)
         {
-            // The designer can show and edit every control without opening HotelDB.
             if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime || _pages.Count != 0)
                 return;
 
@@ -79,7 +84,7 @@ namespace Hotel
                 null, data.Payments, payments.GetData, payments.Update));
             _pages.Add(new TablePage(components, this.Accounts, accountsGrid, accountsStatus,
                 accountsSaveButton, accountsAddButton, accountsDeleteButton, accountsRefreshButton,
-                accountsPasswordButton, data.Accounts, accounts.GetData, accounts.Update));
+                accountsPasswordButton, data.Accounts, accounts.GetData, accounts.Update, canAddAccounts));
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)

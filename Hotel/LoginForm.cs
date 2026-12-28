@@ -12,6 +12,8 @@ namespace Hotel
 {
     public partial class LoginForm : Form
     {
+        internal bool canAddAccounts { get; private set; }
+
         public LoginForm()
         {
             InitializeComponent();
@@ -82,17 +84,22 @@ namespace Hotel
             Enabled = false;
             try
             {
-                string error = await Task.Run(() => checkSignIn(login, password, puzzleSolved));
+                var result = await Task.Run(() =>
+                {
+                    string error = checkSignIn(login, password, puzzleSolved, out bool canAdd);
+                    return new { error, canAdd };
+                });
                 if (IsDisposed)
                     return;
 
-                if (error == null)
+                if (result.error == null)
                 {
+                    canAddAccounts = result.canAdd;
                     DialogResult = DialogResult.OK;
                     return;
                 }
 
-                MessageBox.Show(this, error);
+                MessageBox.Show(this, result.error);
                 txtPassword.Clear();
             }
             catch (SqlException)
@@ -110,15 +117,18 @@ namespace Hotel
             }
         }
 
-        private static string checkSignIn(string login, string password, bool puzzleSolved)
+        private static string checkSignIn(string login, string password, bool puzzleSolved, out bool canAdd)
         {
+            canAdd = false;
 #if EXAM_FEATURES
+            const string roleColumn = "[Role], ";
             const string invalid = "Не удалось войти: неверный логин, пароль или капча.";
 #else
+            const string roleColumn = "";
             const string invalid = "Не удалось войти: неверный логин или пароль.";
 #endif
             const string sql = @"
-                SELECT AccountID, [Password], FailedAttempts,
+                SELECT AccountID, [Password], " + roleColumn + @"FailedAttempts,
                        DATEDIFF_BIG(millisecond, SYSUTCDATETIME(), LockedUntilUtc) AS TimeLeft
                 FROM dbo.Accounts WITH (UPDLOCK)
                 WHERE Login = @login AND IsActive = 1";
@@ -134,6 +144,9 @@ namespace Hotel
                     int accountId;
                     int attempts;
                     bool valid;
+#if EXAM_FEATURES
+                    string role;
+#endif
 
                     using (var reader = command.ExecuteReader())
                     {
@@ -150,6 +163,9 @@ namespace Hotel
                         accountId = (int)reader["AccountID"];
                         attempts = (int)reader["FailedAttempts"];
                         valid = password == (string)reader["Password"] && puzzleSolved;
+#if EXAM_FEATURES
+                        role = (string)reader["Role"];
+#endif
                     }
 
                     attempts = valid ? 0 : attempts + 1;
@@ -166,7 +182,14 @@ namespace Hotel
                     transaction.Commit();
 
                     if (valid)
+                    {
+#if EXAM_FEATURES
+                        canAdd = string.Equals(role, "admin", StringComparison.Ordinal);
+#else
+                        canAdd = true;
+#endif
                         return null;
+                    }
 
                     if (attempts >= 3)
                         return "Три неверные попытки. Вход заблокирован на 3 минуты.";

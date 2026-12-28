@@ -10,14 +10,16 @@ namespace Hotel
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            bool canAddAccounts;
             using (var login = new LoginForm())
             {
                 if (login.ShowDialog() != DialogResult.OK)
                     return;
+
+                canAddAccounts = login.canAddAccounts;
             }
 
-            Application.Run(new MainForm());
+            Application.Run(new MainForm(canAddAccounts));
         }
     }
 }
-

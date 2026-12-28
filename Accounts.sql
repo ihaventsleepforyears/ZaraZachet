@@ -13,10 +13,13 @@ BEGIN
         Login nvarchar(50) NOT NULL UNIQUE,
         [Password] nvarchar(128) NOT NULL,
         IsActive bit NOT NULL DEFAULT 1,
+        [Role] nvarchar(5) COLLATE Latin1_General_100_BIN2 NOT NULL
+            CONSTRAINT DF_Accounts_Role DEFAULT (N'user')
+            CONSTRAINT CK_Accounts_Role CHECK ([Role] IN (N'admin', N'user') AND DATALENGTH([Role]) = DATALENGTH(RTRIM([Role]))),
         FailedAttempts int NOT NULL DEFAULT 0,
         LockedUntilUtc datetime2(3) NULL
     );
-    EXEC(N'INSERT dbo.Accounts(EmployeeID, Login, [Password]) VALUES (3, N''admin'', N''<SET_PASSWORD>'')');
+    EXEC(N'INSERT dbo.Accounts(EmployeeID, Login, [Password], [Role]) VALUES (3, N''admin'', N''<SET_PASSWORD>'', N''admin'')');
 END
 ELSE IF COL_LENGTH('dbo.Accounts','Password') IS NULL
 BEGIN
