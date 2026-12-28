@@ -2,9 +2,7 @@
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
-#if EXAM_FEATURES
 using System.Drawing.Imaging;
-#endif
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -17,20 +15,11 @@ namespace Hotel
         public LoginForm()
         {
             InitializeComponent();
-#if EXAM_FEATURES
             Shown += initializePuzzle;
             puzzleSlider.ValueChanged += puzzleSliderChanged;
             Disposed += disposePuzzle;
-#else
-            int bottomMargin = ClientSize.Height - btnLogin.Bottom;
-            puzzlePanel.Visible = false;
-            puzzleSlider.Visible = false;
-            btnLogin.Top = puzzlePanel.Top;
-            ClientSize = new Size(ClientSize.Width, btnLogin.Bottom + bottomMargin);
-#endif
         }
 
-#if EXAM_FEATURES
         private void initializePuzzle(object sender, EventArgs e)
         {
             using (var stream = typeof(LoginForm).Assembly.GetManifestResourceStream("Hotel.Resources.grenus.jpg"))
@@ -64,7 +53,6 @@ namespace Hotel
             movingPiece.Image?.Dispose();
         }
 
-#endif
 
         private async void signIn(object sender, EventArgs e)
         {
@@ -76,11 +64,7 @@ namespace Hotel
                 return;
             }
 
-#if EXAM_FEATURES
             bool puzzleSolved = Math.Abs(movingPiece.Left - topRight.Left) <= 4;
-#else
-            bool puzzleSolved = true;
-#endif
             Enabled = false;
             try
             {
@@ -120,15 +104,9 @@ namespace Hotel
         private static string checkSignIn(string login, string password, bool puzzleSolved, out bool canAdd)
         {
             canAdd = false;
-#if EXAM_FEATURES
-            const string roleColumn = "[Role], ";
             const string invalid = "Не удалось войти: неверный логин, пароль или капча.";
-#else
-            const string roleColumn = "";
-            const string invalid = "Не удалось войти: неверный логин или пароль.";
-#endif
             const string sql = @"
-                SELECT AccountID, [Password], " + roleColumn + @"FailedAttempts,
+                SELECT AccountID, [Password], [Role], FailedAttempts,
                        DATEDIFF_BIG(millisecond, SYSUTCDATETIME(), LockedUntilUtc) AS TimeLeft
                 FROM dbo.Accounts WITH (UPDLOCK)
                 WHERE Login = @login AND IsActive = 1";
@@ -144,9 +122,7 @@ namespace Hotel
                     int accountId;
                     int attempts;
                     bool valid;
-#if EXAM_FEATURES
                     string role;
-#endif
 
                     using (var reader = command.ExecuteReader())
                     {
@@ -163,9 +139,7 @@ namespace Hotel
                         accountId = (int)reader["AccountID"];
                         attempts = (int)reader["FailedAttempts"];
                         valid = password == (string)reader["Password"] && puzzleSolved;
-#if EXAM_FEATURES
                         role = (string)reader["Role"];
-#endif
                     }
 
                     attempts = valid ? 0 : attempts + 1;
@@ -183,11 +157,7 @@ namespace Hotel
 
                     if (valid)
                     {
-#if EXAM_FEATURES
                         canAdd = string.Equals(role, "admin", StringComparison.Ordinal);
-#else
-                        canAdd = true;
-#endif
                         return null;
                     }
 
