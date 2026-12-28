@@ -55,7 +55,7 @@
             this.puzzleLabel.Name = "puzzleLabel";
             this.puzzleLabel.Size = new System.Drawing.Size(183, 13);
             this.puzzleLabel.TabIndex = 4;
-            this.puzzleLabel.Text = "Сдвиньте фрагмент на место";
+            this.puzzleLabel.Text = "Сдвиньте фрагмент влево на место";
             this.puzzlePreview.BackColor = System.Drawing.SystemColors.ControlDarkDark;
             this.puzzlePreview.Location = new System.Drawing.Point(20, 146);
             this.puzzlePreview.Name = "puzzlePreview";
@@ -73,6 +73,7 @@
             this.puzzleSlider.SmallChange = 5;
             this.puzzleSlider.TabIndex = 6;
             this.puzzleSlider.TickStyle = System.Windows.Forms.TickStyle.None;
+            this.puzzleSlider.Value = 1000;
             this.puzzleSlider.ValueChanged += new System.EventHandler(this.puzzleSliderChanged);
             this.btnLogin.Location = new System.Drawing.Point(20, 496);
             this.btnLogin.Name = "btnLogin";

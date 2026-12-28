@@ -8,33 +8,12 @@ namespace Hotel
         internal const int sliderMaximum = 1000;
 
         private readonly Size imageSize;
-        private readonly Random random = new Random();
-        private int frameOffset = sliderMaximum / 2;
+        private readonly int frameOffset;
 
         internal SliderPuzzle(Size imageSize)
         {
             this.imageSize = imageSize;
-        }
-
-        internal int reset(Size area, int previousValue)
-        {
-            int oldOffset = frameOffset;
-            do
-            {
-                frameOffset = random.Next(150, 851);
-            }
-            while (frameOffset == oldOffset);
-
-            Rectangle slot = getTile(getImageBounds(area), 1, 1);
-            int startGap = Math.Max(12, area.Width / 12);
-            for (int attempt = 0; attempt < 32; attempt++)
-            {
-                int value = random.Next(sliderMaximum + 1);
-                if (value != previousValue && Math.Abs(getSliderX(area, slot, value) - slot.X) > startGap)
-                    return value;
-            }
-
-            return slot.X * 2 > area.Width - slot.Width ? 0 : sliderMaximum;
+            frameOffset = new Random().Next(150, 851);
         }
 
         internal Rectangle getImageBounds(Size area)

@@ -26,22 +26,13 @@ namespace Hotel
                 puzzleImage = new Bitmap(image);
 
             puzzle = new SliderPuzzle(puzzleImage.Size);
-            resetPuzzle();
+            puzzlePreview.Invalidate();
         }
 
         private void disposePuzzle(object sender, EventArgs e)
         {
             if (puzzleImage != null)
                 puzzleImage.Dispose();
-        }
-
-        private void resetPuzzle()
-        {
-            if (puzzle == null)
-                return;
-
-            puzzleSlider.Value = puzzle.reset(puzzlePreview.ClientSize, puzzleSlider.Value);
-            puzzlePreview.Invalidate();
         }
 
         private void puzzleSliderChanged(object sender, EventArgs e)
@@ -77,7 +68,6 @@ namespace Hotel
             string password = txtPassword.Text;
             if (login.Length == 0 || password.Length == 0)
             {
-                resetPuzzle();
                 MessageBox.Show(this, "Введите логин и пароль.");
                 return;
             }
@@ -96,17 +86,13 @@ namespace Hotel
                     return;
                 }
 
-                resetPuzzle();
                 MessageBox.Show(this, error);
                 txtPassword.Clear();
             }
             catch (SqlException)
             {
                 if (!IsDisposed)
-                {
-                    resetPuzzle();
                     MessageBox.Show(this, "Не удалось проверить учётную запись в HotelDB.");
-                }
             }
             finally
             {
