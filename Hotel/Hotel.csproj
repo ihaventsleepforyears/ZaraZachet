@@ -9,6 +9,10 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <DebugSymbols>true</DebugSymbols>
+    <!-- <ExamFeatures>true</ExamFeatures> -->
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ExamFeatures)' == 'true'">
+    <DefineConstants>$(DefineConstants);EXAM_FEATURES</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
@@ -18,7 +22,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Compile Include="Program.cs" />
-    <EmbeddedResource Include="Resources\grenus.jpg">
+    <EmbeddedResource Include="Resources\grenus.jpg" Condition="'$(ExamFeatures)' == 'true'">
       <LogicalName>Hotel.Resources.grenus.jpg</LogicalName>
     </EmbeddedResource>
     <Reference Include="System.Transactions" />

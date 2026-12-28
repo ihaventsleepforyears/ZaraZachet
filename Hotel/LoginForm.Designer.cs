@@ -97,7 +97,6 @@
             this.puzzleSlider.TabIndex = 6;
             this.puzzleSlider.TickStyle = System.Windows.Forms.TickStyle.None;
             this.puzzleSlider.Value = 250;
-            this.puzzleSlider.ValueChanged += new System.EventHandler(this.puzzleSliderChanged);
             this.btnLogin.Location = new System.Drawing.Point(20, 476);
             this.btnLogin.Name = "btnLogin";
             this.btnLogin.Size = new System.Drawing.Size(340, 32);
@@ -121,7 +120,6 @@
             this.Name = "LoginForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Гостиница — Вход";
-            this.Shown += new System.EventHandler(this.initializePuzzle);
             this.puzzlePanel.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.topLeft)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.topRight)).EndInit();

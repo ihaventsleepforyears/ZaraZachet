@@ -2,7 +2,9 @@
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
+#if EXAM_FEATURES
 using System.Drawing.Imaging;
+#endif
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -13,9 +15,20 @@ namespace Hotel
         public LoginForm()
         {
             InitializeComponent();
+#if EXAM_FEATURES
+            Shown += initializePuzzle;
+            puzzleSlider.ValueChanged += puzzleSliderChanged;
             Disposed += disposePuzzle;
+#else
+            int bottomMargin = ClientSize.Height - btnLogin.Bottom;
+            puzzlePanel.Visible = false;
+            puzzleSlider.Visible = false;
+            btnLogin.Top = puzzlePanel.Top;
+            ClientSize = new Size(ClientSize.Width, btnLogin.Bottom + bottomMargin);
+#endif
         }
 
+#if EXAM_FEATURES
         private void initializePuzzle(object sender, EventArgs e)
         {
             using (var stream = typeof(LoginForm).Assembly.GetManifestResourceStream("Hotel.Resources.grenus.jpg"))
@@ -49,6 +62,8 @@ namespace Hotel
             movingPiece.Image?.Dispose();
         }
 
+#endif
+
         private async void signIn(object sender, EventArgs e)
         {
             string login = txtLogin.Text.Trim();
@@ -59,7 +74,11 @@ namespace Hotel
                 return;
             }
 
+#if EXAM_FEATURES
             bool puzzleSolved = Math.Abs(movingPiece.Left - topRight.Left) <= 4;
+#else
+            bool puzzleSolved = true;
+#endif
             Enabled = false;
             try
             {
@@ -93,7 +112,11 @@ namespace Hotel
 
         private static string checkSignIn(string login, string password, bool puzzleSolved)
         {
+#if EXAM_FEATURES
             const string invalid = "Не удалось войти: неверный логин, пароль или капча.";
+#else
+            const string invalid = "Не удалось войти: неверный логин или пароль.";
+#endif
             const string sql = @"
                 SELECT AccountID, [Password], FailedAttempts,
                        DATEDIFF_BIG(millisecond, SYSUTCDATETIME(), LockedUntilUtc) AS TimeLeft
