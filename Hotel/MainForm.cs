@@ -51,7 +51,7 @@ namespace Hotel
             data.Rooms.IsInServiceColumn.DefaultValue = true;
             data.Accounts.IsActiveColumn.DefaultValue = true;
             data.BookingServices.QuantityColumn.DefaultValue = 1;
-            data.Payments.TableNewRow += (sender, e) => e.Row["PaymentDate"] = DateTime.Today;
+            data.Payments.TableNewRow += (tableSender, rowArgs) => rowArgs.Row["PaymentDate"] = DateTime.Today;
 
             _pages.Add(new TablePage(components, this.Bookings, bookingsGrid, bookingsStatus,
                 bookingsSaveButton, bookingsAddButton, bookingsDeleteButton, bookingsRefreshButton,
